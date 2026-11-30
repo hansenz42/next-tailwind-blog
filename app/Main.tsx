@@ -37,13 +37,11 @@ export default function Home({ posts }) {
               {siteMetadata.description}
             </h2>
             <h2 className="prose text-lg text-gray-600 dark:text-gray-400">
-              🏗️ 系统架构师，🛠️ FDE 工程师。文化产业平台。Agents
-              工程、知识工程、算法工程、数据系统设计、云原生技术。
+              系统架构师：知识工程，算法工程，云原生技术
               <br />
             </h2>
             <h2 className="prose text-lg text-gray-600 dark:text-gray-400">
-              🏗️ System architect, 🛠️ FDE engineer. Cultural industry platform. Agents engineering,
-              knowledge engineering, algorithm engineering, data system design, cloud-native
+              System Architect: Knowledge engineering, algorithm engineering, and cloud-native
               technology.
               <br />
             </h2>
