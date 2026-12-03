@@ -1,2 +1,4 @@
 .env*.local
 tests/
+artifacts/
+promo-video/

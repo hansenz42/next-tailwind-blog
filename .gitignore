@@ -114,3 +114,7 @@ $RECYCLE.BIN/
 # Private admin credentials and TypeScript incremental cache
 .env.admin.local
 *.tsbuildinfo
+
+# Local generated artifacts (e.g. promo videos, scripts, media; not committed to Git)
+/artifacts/
+promo-video/

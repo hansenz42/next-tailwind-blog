@@ -24,3 +24,7 @@
 为本博客生成、修改或插入数据结构图、流程图及其他说明性配图时，读取并使用 [blog-diagrams Skill](.agents/skills/blog-diagrams/SKILL.md)。默认沿用用户确认的浅色背景、青绿点缀、圆角卡片与中文排版风格，并遵守 Skill 中的图片目录和 MDX 引用约定。
 
 该约定适用于博客说明性配图；摄影、封面插画和用户另行指定的视觉风格按当前请求处理。
+
+## 宣传视频与本地衍生素材
+
+为文章生成的宣传视频及其他不随博客发布的本地衍生产物（如 `promo-video/`、脚本、虚拟环境、音频与渲染输出等），统一放到仓库根目录的 `artifacts/` 下（建议按文章目录组织，例如 `artifacts/<slug>/promo-video/`）。`artifacts/` 目录**不要提交到 Git**，仓库已在 `.gitignore` 与 `.vercelignore` 中忽略 `artifacts/`（及 `promo-video/`）。
