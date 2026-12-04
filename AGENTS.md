@@ -31,4 +31,6 @@
 
 ## 宣传视频与本地衍生素材
 
+为本博客文章制作 3D 具象说明视频、微信公众号大字封面（2.35:1）与发布文案时，读取并使用 [blog-promo-video Skill](.agents/skills/blog-promo-video/SKILL.md)（包含 `rh` MiniMax 2.8 HD 配音、Whisper 逐字字幕对齐、Three.js 纯 3D 具象物体 + 2D 悬浮大字卡片、Metal GPU 1080p 渲染与侧链混音的完整流水线及脚本模板）。
+
 为文章生成的宣传视频及其他不随博客发布的本地衍生产物（如 `promo-video/`、脚本、虚拟环境、音频与渲染输出等），统一放到仓库根目录的 `artifacts/` 下（建议按文章目录组织，例如 `artifacts/<slug>/promo-video/`）。`artifacts/` 目录**不要提交到 Git**，仓库已在 `.gitignore` 与 `.vercelignore` 中忽略 `artifacts/`（及 `promo-video/`）。

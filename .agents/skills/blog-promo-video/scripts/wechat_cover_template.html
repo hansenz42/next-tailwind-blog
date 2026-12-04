@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --bg1: #07111e;
+    --bg2: #0d1f33;
+    --teal: #2dd4bf;
+    --teal2: #5eead4;
+    --amber: #fbbf24;
+    --text: #ffffff;
+    --muted: #9eb5ce;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Helvetica Neue", sans-serif;
+    --mono: "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1800px; height: 766px; overflow: hidden; background: var(--bg1); }
+  body { font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+
+  #stage {
+    position: relative; width: 1800px; height: 766px; overflow: hidden;
+    background:
+      radial-gradient(780px 520px at 14% 18%, rgba(45, 212, 191, 0.20), transparent 70%),
+      radial-gradient(720px 520px at 88% 84%, rgba(251, 191, 36, 0.14), transparent 70%),
+      radial-gradient(960px 620px at 50% 50%, rgba(16, 42, 68, 0.72), transparent 75%),
+      linear-gradient(135deg, var(--bg1) 0%, var(--bg2) 100%);
+  }
+
+  /* Subtle editorial dot-grid background */
+  #grid {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(148, 197, 233, 0.14) 1.5px, transparent 1.5px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(ellipse 80% 85% at 50% 50%, rgba(0,0,0,0.7), transparent 95%);
+  }
+
+  /* Giant subtle typographic watermarks on far left & right (visible in 2.35:1, out of 1:1 center) */
+  .wm {
+    position: absolute; font-family: var(--mono); font-weight: 900;
+    color: rgba(94, 234, 212, 0.055); user-select: none; line-height: 1;
+  }
+  .wm-l { left: -24px; top: 80px; font-size: 250px; letter-spacing: -8px; }
+  .wm-r { right: -10px; bottom: 50px; font-size: 290px; color: rgba(251, 191, 36, 0.055); }
+
+  /* Thin editorial frame */
+  #frame {
+    position: absolute; inset: 26px;
+    border: 2px solid rgba(94, 234, 212, 0.22); border-radius: 20px;
+  }
+
+  /* Main centered big-type layout */
+  #content {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 90px; text-align: center;
+  }
+
+  .kicker {
+    display: inline-flex; align-items: center; gap: 14px;
+    font-size: 32px; font-weight: 700; letter-spacing: 3px; color: var(--teal2);
+    margin-bottom: 28px;
+  }
+  .kicker i {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--teal); box-shadow: 0 0 16px var(--teal);
+  }
+  .kicker span { color: var(--muted); font-weight: 500; }
+
+  .headline {
+    font-size: 132px; font-weight: 900; line-height: 1.18; letter-spacing: 2px;
+    color: #ffffff;
+    text-shadow: 0 10px 36px rgba(0, 0, 0, 0.45);
+  }
+  .hl {
+    position: relative; display: inline-block; color: var(--amber);
+  }
+  .hl::after {
+    content: ""; position: absolute; left: 4px; right: 16px; bottom: 6px; height: 14px;
+    border-radius: 7px; background: rgba(251, 191, 36, 0.28); z-index: -1;
+  }
+
+  .pills {
+    display: flex; align-items: center; justify-content: center; gap: 22px;
+    margin-top: 40px;
+  }
+  .pill {
+    font-size: 34px; font-weight: 700; padding: 10px 30px; border-radius: 999px;
+    background: rgba(10, 26, 44, 0.85);
+    border: 2px solid rgba(45, 212, 191, 0.48);
+    color: #e6f6ff; letter-spacing: 1px;
+  }
+  .pill.em {
+    background: rgba(45, 212, 191, 0.16);
+    border-color: var(--teal); color: var(--teal2);
+  }
+
+  #accent-bar {
+    position: absolute; left: 0; bottom: 0; width: 100%; height: 10px;
+    background: linear-gradient(90deg, var(--teal), #38bdf8, var(--amber));
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div class="wm wm-l">SQL</div>
+  <div class="wm wm-r">≠</div>
+  <div id="frame"></div>
+  <div id="content">
+    <div class="kicker"><i></i>阿森毛不多 <span>· 架构笔记</span></div>
+    <div class="headline">
+      <div>Agent 能查到数据</div>
+      <div>为什么还是<span class="hl">算不对？</span></div>
+    </div>
+    <div class="pills">
+      <div class="pill">统一元数据</div>
+      <div class="pill em">开放语义层</div>
+      <div class="pill">Ontology</div>
+    </div>
+  </div>
+  <div id="accent-bar"></div>
+</div>
+</body>
+</html>
