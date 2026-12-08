@@ -1,9 +1,24 @@
 import ListLayout from '@/layouts/ListLayoutWithTags'
 import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
 import { getPostsByLocale } from '@/lib/posts'
+import { genPageMetadata } from 'app/seo'
+import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 const POSTS_PER_PAGE = 5
+
+export async function generateMetadata(props: {
+  params: Promise<{ page: string }>
+}): Promise<Metadata> {
+  const { page } = await props.params
+  const pageNumber = parseInt(page, 10)
+  return genPageMetadata({
+    title: `博客 - 第 ${pageNumber} 页`,
+    locale: 'zh',
+    canonicalPath: pageNumber === 1 ? '/blog' : `/blog/page/${pageNumber}`,
+    robots: { index: false, follow: true },
+  })
+}
 
 export const generateStaticParams = async () => {
   const totalPages = Math.ceil(getPostsByLocale('zh').length / POSTS_PER_PAGE)

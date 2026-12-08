@@ -3,9 +3,26 @@ import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer'
 import ListLayout from '@/layouts/ListLayoutWithTags'
 import { getPostsByLocale } from '@/lib/posts'
 import tagData from 'app/tag-data.json'
+import { genPageMetadata } from 'app/seo'
+import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 const POSTS_PER_PAGE = 5
+
+export async function generateMetadata(props: {
+  params: Promise<{ tag: string; page: string }>
+}): Promise<Metadata> {
+  const params = await props.params
+  const tag = decodeURI(params.tag)
+  const pageNumber = parseInt(params.page, 10)
+  return genPageMetadata({
+    title: `${tag} - 第 ${pageNumber} 页`,
+    locale: 'zh',
+    canonicalPath:
+      pageNumber === 1 ? `/tags/${encodeURI(tag)}` : `/tags/${encodeURI(tag)}/page/${pageNumber}`,
+    robots: { index: false, follow: true },
+  })
+}
 
 export const generateStaticParams = async () => {
   const tagCounts = tagData as Record<string, number>

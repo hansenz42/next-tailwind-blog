@@ -160,5 +160,9 @@ export function getLocaleFromPathname(pathname: string): Locale {
 export function getFullUrl(path: string): string {
   const cleanSiteUrl = siteMetadata.siteUrl.replace(/\/$/, '')
   const cleanPath = path.startsWith('/') ? path : `/${path}`
-  return `${cleanSiteUrl}${cleanPath}`
+  // Keep file URLs (.xml, .json, .png, etc.) without trailing slash; match Next.js trailingSlash: true for pages
+  if (cleanPath === '/' || /\.[a-z0-9]+$/i.test(cleanPath) || cleanPath.endsWith('/')) {
+    return `${cleanSiteUrl}${cleanPath}`
+  }
+  return `${cleanSiteUrl}${cleanPath}/`
 }

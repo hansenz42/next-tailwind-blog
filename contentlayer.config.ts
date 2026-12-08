@@ -56,6 +56,22 @@ const getCanonicalSlug = (doc) => {
   return getPostLang(doc) === 'en' ? rawSlug.replace(/-eng$/, '') : rawSlug
 }
 
+const getFirstImageFromBody = (raw: string): string | null => {
+  const mdMatch = raw.match(/!\[[^\]]*\]\((\/static\/[^)\s]+)\)/)
+  if (mdMatch) return mdMatch[1]
+  const jsxMatch = raw.match(/src=["'](\/static\/[^"']+)["']/)
+  if (jsxMatch) return jsxMatch[1]
+  return null
+}
+
+const toAbsoluteUrl = (siteUrl: string, target: string): string => {
+  if (!target) return siteUrl
+  if (target.startsWith('http://') || target.startsWith('https://')) return target
+  const base = siteUrl.replace(/\/$/, '')
+  const clean = target.startsWith('/') ? target : `/${target}`
+  return `${base}${clean}`
+}
+
 const computedFields: ComputedFields = {
   readingTime: { type: 'json', resolve: (doc) => readingTime(doc.body.raw) },
   slug: {
@@ -170,22 +186,55 @@ export const Blog = defineDocumentType(() => ({
         return postLang === 'en' ? `en/blog/${cSlug}` : `blog/${cSlug}`
       },
     },
+    ogImage: {
+      type: 'string',
+      resolve: (doc) => {
+        if (doc.images) {
+          const explicit = typeof doc.images === 'string' ? doc.images : doc.images[0]
+          if (explicit) return explicit
+        }
+        return getFirstImageFromBody(doc.body.raw) || siteMetadata.socialBanner
+      },
+    },
     structuredData: {
       type: 'json',
       resolve: (doc) => {
         const postLang = getPostLang(doc)
         const cSlug = getCanonicalSlug(doc)
         const routePath = postLang === 'en' ? `en/blog/${cSlug}` : `blog/${cSlug}`
+        const pageUrl = `${siteMetadata.siteUrl.replace(/\/$/, '')}/${routePath}/`
+        const explicitImg = doc.images
+          ? typeof doc.images === 'string'
+            ? doc.images
+            : doc.images[0]
+          : null
+        const imgPath =
+          explicitImg || getFirstImageFromBody(doc.body.raw) || siteMetadata.socialBanner
+        const stats = readingTime(doc.body.raw)
         return {
           '@context': 'https://schema.org',
           '@type': 'BlogPosting',
           headline: doc.title,
-          datePublished: doc.date,
-          dateModified: doc.lastmod || doc.date,
+          datePublished: new Date(doc.date).toISOString(),
+          dateModified: new Date(doc.lastmod || doc.date).toISOString(),
           description: doc.summary,
           inLanguage: postLang === 'en' ? 'en-US' : 'zh-CN',
-          image: doc.images ? doc.images[0] : siteMetadata.socialBanner,
-          url: `${siteMetadata.siteUrl}/${routePath}`,
+          keywords: doc.tags || [],
+          wordCount: stats.words,
+          image: toAbsoluteUrl(siteMetadata.siteUrl, imgPath),
+          url: pageUrl,
+          mainEntityOfPage: {
+            '@type': 'WebPage',
+            '@id': pageUrl,
+          },
+          publisher: {
+            '@type': 'Person',
+            name: postLang === 'en' ? 'Hansen' : siteMetadata.author,
+            url:
+              postLang === 'en'
+                ? `${siteMetadata.siteUrl.replace(/\/$/, '')}/en/`
+                : `${siteMetadata.siteUrl.replace(/\/$/, '')}/`,
+          },
         }
       },
     },

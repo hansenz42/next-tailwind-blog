@@ -42,12 +42,13 @@ export async function generateLocalizedPostMetadata(
   const publishedAt = new Date(post.date).toISOString()
   const modifiedAt = new Date(post.lastmod || post.date).toISOString()
   const authors = authorDetails.map((author) => author.name)
-  let imageList = [siteMetadata.socialBanner]
+  let imageList = [post.ogImage || siteMetadata.socialBanner]
   if (post.images) {
     imageList = typeof post.images === 'string' ? [post.images] : post.images
   }
   const ogImages = imageList.map((img) => ({
     url: img && img.includes('http') ? img : siteMetadata.siteUrl + img,
+    alt: post.title,
   }))
 
   const canonicalUrl = getFullUrl(`/${post.path}`)
@@ -73,6 +74,8 @@ export async function generateLocalizedPostMetadata(
   return {
     title: post.title,
     description: post.summary,
+    keywords: post.tags,
+    authors: (authors.length > 0 ? authors : [config.author]).map((name) => ({ name })),
     alternates: {
       canonical: post.canonicalUrl || canonicalUrl,
       languages,
@@ -82,18 +85,20 @@ export async function generateLocalizedPostMetadata(
       description: post.summary,
       siteName: config.title,
       locale: config.ogLocale,
+      ...(counterpart ? { alternateLocale: [locale === 'en' ? 'zh_CN' : 'en_US'] } : {}),
       type: 'article',
       publishedTime: publishedAt,
       modifiedTime: modifiedAt,
       url: canonicalUrl,
       images: ogImages,
       authors: authors.length > 0 ? authors : [config.author],
+      tags: post.tags,
     },
     twitter: {
       card: 'summary_large_image',
       title: post.title,
       description: post.summary,
-      images: imageList,
+      images: ogImages.map((img) => img.url),
     },
   }
 }
@@ -127,6 +132,7 @@ export async function renderLocalizedPostPage(locale: Locale, slugSegments: stri
       allAuthors.find((p) => p.slug === author) || allAuthors.find((p) => p.slug === 'default')
     return coreContent(authorResults as Authors)
   })
+  const config = getLocaleConfig(locale)
   const mainContent = coreContent(post)
   const jsonLd = {
     ...post.structuredData,
@@ -134,6 +140,31 @@ export async function renderLocalizedPostPage(locale: Locale, slugSegments: stri
       '@type': 'Person',
       name: author.name,
     })),
+  }
+
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: config.ui.home,
+        item: getFullUrl(config.prefix || '/'),
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: config.ui.blog,
+        item: getFullUrl(`${config.prefix}/blog`),
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: post.title,
+        item: getFullUrl(`/${post.path}`),
+      },
+    ],
   }
 
   const counterpart = findCounterpartPost(post)
@@ -145,6 +176,10 @@ export async function renderLocalizedPostPage(locale: Locale, slugSegments: stri
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <Layout
         content={mainContent}

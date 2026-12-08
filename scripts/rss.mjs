@@ -35,9 +35,9 @@ const localeFeeds = [
 
 const generateRssItem = (config, localeConfig, post) => `
   <item>
-    <guid>${config.siteUrl}/${post.path}</guid>
+    <guid>${config.siteUrl}/${post.path}/</guid>
     <title>${escape(post.title)}</title>
-    <link>${config.siteUrl}/${post.path}</link>
+    <link>${config.siteUrl}/${post.path}/</link>
     ${post.summary ? `<description>${escape(post.summary)}</description>` : ''}
     <pubDate>${new Date(post.date).toUTCString()}</pubDate>
     <author>${config.email} (${localeConfig.author})</author>
@@ -47,8 +47,8 @@ const generateRssItem = (config, localeConfig, post) => `
 
 const generateRss = (config, localeConfig, posts, feedRelativePath) => {
   const blogLink = localeConfig.prefix
-    ? `${config.siteUrl}/${localeConfig.prefix}/blog`
-    : `${config.siteUrl}/blog`
+    ? `${config.siteUrl}/${localeConfig.prefix}/blog/`
+    : `${config.siteUrl}/blog/`
   return `
   <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
     <channel>

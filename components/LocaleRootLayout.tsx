@@ -27,6 +27,15 @@ export function buildRootMetadata(locale: Locale): Metadata {
       template: `%s | ${config.title}`,
     },
     description: config.description,
+    authors: [{ name: config.author, url: canonicalUrl }],
+    creator: config.author,
+    ...(siteMetadata.googleSiteVerification
+      ? {
+          verification: {
+            google: siteMetadata.googleSiteVerification,
+          },
+        }
+      : {}),
     openGraph: {
       title: config.title,
       description: config.description,
@@ -34,6 +43,7 @@ export function buildRootMetadata(locale: Locale): Metadata {
       siteName: config.title,
       images: [siteMetadata.socialBanner],
       locale: config.ogLocale,
+      alternateLocale: [locale === 'en' ? 'zh_CN' : 'en_US'],
       type: 'website',
     },
     alternates: {

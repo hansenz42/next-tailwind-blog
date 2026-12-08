@@ -90,8 +90,18 @@ module.exports = () => {
     async redirects() {
       return [
         {
+          source: '/blog/2026-03-11-openclaw-agent%20copy',
+          destination: '/blog/2026-03-11-openclaw-agent/',
+          permanent: true,
+        },
+        {
+          source: '/blog/2026-03-11-openclaw-agent%20copy/',
+          destination: '/blog/2026-03-11-openclaw-agent/',
+          permanent: true,
+        },
+        {
           source: '/blog/:slug(.*)-eng',
-          destination: '/en/blog/:slug',
+          destination: '/en/blog/:slug/',
           permanent: true,
         },
         {

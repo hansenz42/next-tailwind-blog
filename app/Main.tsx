@@ -1,7 +1,7 @@
 import Link from '@/components/Link'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
-import { getLocaleConfig, type Locale } from '@/data/i18n'
+import { getFullUrl, getLocaleConfig, type Locale } from '@/data/i18n'
 import { formatDate } from 'pliny/utils/formatDate'
 import Image from '@/components/Image'
 import NewsletterForm from 'pliny/ui/NewsletterForm'
@@ -22,9 +22,29 @@ export default function Home({
   const author = (allAuthors.find((p) => p.slug === authorSlug) ||
     allAuthors.find((p) => p.slug === 'default')) as Authors
   const mainContent = coreContent(author)
+  const siteHomeUrl = getFullUrl(config.prefix || '/')
+  const sameAs = [siteMetadata.github, locale === 'zh' ? siteMetadata.zhihu : null].filter(Boolean)
+  const websiteJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: config.title,
+    description: config.description,
+    url: siteHomeUrl,
+    inLanguage: config.htmlLang,
+    author: {
+      '@type': 'Person',
+      name: config.author,
+      url: getFullUrl(`${config.prefix}/about`),
+      sameAs,
+    },
+  }
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
       <div className="my-20 space-y-2 pt-6 md:space-y-5">
         <div className="space-y-2 xl:grid xl:grid-cols-4 xl:items-center xl:space-y-0">
           <div className="mx-auto max-w-3xl space-y-4 text-center xl:col-span-4">
