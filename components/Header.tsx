@@ -2,7 +2,6 @@ import siteMetadata from '@/data/siteMetadata'
 import { getLocaleConfig, type Locale } from '@/data/i18n'
 import Link from './Link'
 import MobileNav from './MobileNav'
-import ThemeSwitch from './ThemeSwitch'
 import SearchButton from './SearchButton'
 import LanguageSwitch from './LanguageSwitch'
 
@@ -38,7 +37,6 @@ const Header = ({ locale = 'zh' }: { locale?: Locale }) => {
         </div>
         <SearchButton />
         <LanguageSwitch locale={locale} />
-        <ThemeSwitch />
         <MobileNav locale={locale} />
       </div>
     </header>

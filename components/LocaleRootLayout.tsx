@@ -80,7 +80,7 @@ export default function LocaleRootLayout({
   return (
     <html
       lang={config.htmlLang}
-      className={`${space_grotesk.variable} scroll-smooth`}
+      className={`${space_grotesk.variable} dark scroll-smooth`}
       suppressHydrationWarning
     >
       <link
@@ -107,10 +107,9 @@ export default function LocaleRootLayout({
         color="#5bbad5"
       />
       <meta name="msapplication-TileColor" content="#000000" />
-      <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff" />
-      <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000" />
+      <meta name="theme-color" content="#030712" />
       <link rel="alternate" type="application/rss+xml" href={`${basePath}${config.rssPath}`} />
-      <body className="bg-white pl-[calc(100vw-100%)] text-black antialiased dark:bg-gray-950 dark:text-white">
+      <body className="bg-gray-950 pl-[calc(100vw-100%)] text-white antialiased">
         <ThemeProviders>
           <Analytics analyticsConfig={siteMetadata.analytics as AnalyticsConfig} />
           <SiteFrame locale={locale}>{children}</SiteFrame>

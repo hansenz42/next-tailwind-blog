@@ -5,7 +5,7 @@ const siteMetadata = {
   headerTitle: '阿森毛不多',
   description: '浩森的技术博客：系统架构、AI Agent、知识工程、本体论、算法工程与云原生技术实践。',
   language: 'zh-CN',
-  theme: 'system', // system, dark or light
+  theme: 'dark', // dark only
   siteUrl: 'https://www.imassen.com',
   siteRepo: 'https://github.com/hansenz42/next-blog',
   siteLogo: '/static/images/logo.png',

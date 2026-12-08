@@ -62,10 +62,12 @@ export default function LanguageSwitch({
       onClick={onClick}
       className={
         className ||
-        'hover:border-primary-500 hover:text-primary-500 dark:hover:border-primary-400 dark:hover:text-primary-400 rounded-md border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 transition-colors dark:border-gray-700 dark:text-gray-200'
+        'hover:border-primary-400 inline-flex items-center gap-1 rounded-lg border border-gray-700 bg-gray-900 px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors'
       }
     >
-      {config.ui.switchLangShort}
+      <span className={locale === 'zh' ? 'font-semibold text-white' : 'text-gray-400'}>中文</span>
+      <span className="text-gray-600">/</span>
+      <span className={locale === 'en' ? 'font-semibold text-white' : 'text-gray-400'}>EN</span>
     </Link>
   )
 }
