@@ -1,0 +1,93 @@
+---
+title: 'Stop Making Agents Guess Your Data: On Enterprise Knowledge Semantic Layers'
+date: 2026-11-30
+tags:
+  - Artificial Intelligence
+  - Knowledge Engineering
+  - Ontology
+summary: Business definitions in most companies live scattered across cryptic table names, PDF contracts, and the heads of veteran employees. Drawing on AWS's semantic layer guidance, this post looks at how to help agents stop guessing and actually understand company rules.
+draft: false
+---
+
+Picture a common scenario.
+
+A company has just set up an internal AI assistant connected to its databases and document store. The CEO tries it out with a straightforward question:
+
+> "How much did our major East China accounts sign last quarter? Also, check if any of those orders are at risk of missing delivery."
+
+Any human colleague would know what to do with that question. Hand it to an autonomous agent, though, and things fall apart quickly.
+
+First, what counts as a "major account"? Sales might define it as any customer with over a million in annual contracts, while customer support only counts accounts with a VIP agreement. Should orders placed by a subsidiary roll up under the parent company? Open the database and you find tables named `t_ord_ext_v2` and `cust_info_bak`, with column comments that nobody has updated in years. The agent grabs whichever `amount` column looks closest, sums it up, and hands you a wrong number formatted cleanly to two decimal places.
+
+The second half of the question is even harder. How do you judge whether an order is "at risk of missing delivery"? Penalty clauses sit buried in a 40-page contract PDF, production schedules and inventory live in the ERP, and operational rules of thumb (such as flagging an order whenever a critical material is more than a week late) exist only in the heads of supply chain staff. Asking an LLM to stitch all of that together on its own is fragile: miss one condition along the way and the answer is unusable.
+
+Engineering teams looking for a clean fix hit a wall too. Nobody wants to pull all the data out of a working ERP and CRM just to rebuild everything inside a graph database for an AI assistant. Even if you forced everything into alignment today, who is going to maintain it when sales policies change next quarter?
+
+I recently read an AWS Prescriptive Guidance document on this exact problem: [Semantic Layer for Agentic AI using Ontology, Symbolic Reasoning, and Virtual Knowledge Graph](https://docs.aws.amazon.com/prescriptive-guidance/latest/semantic-layer-agentic-ai-ontology-reasoning-virtual-knowledge-graph/introduction.html). The central idea is straightforward: put a **knowledge semantic layer** between your raw data and your agents.
+
+## Why bring up the "knowledge semantic layer" again now?
+
+Ontologies and knowledge graphs are nothing new. For years they struggled to gain traction in most companies because they were simply too heavy. Relying on domain experts to model every concept and rule by hand meant the business had already moved on three times before the model was finished.
+
+With autonomous agents, a few things have changed.
+
+First, agents cannot do real work without this layer. Traditional reports were built for people, and people brought business context in their heads. When an agent calls APIs and queries databases on its own, it has nothing to fall back on except guessing from raw physical tables unless the business rules are written down explicitly.
+
+Second, enterprises have plain, practical requirements for data. The AWS guide sums them up as **ACE**: Accuracy, Consistency, and Explainability. In everyday terms, the numbers have to be right, a question asked in chat has to match what shows up on a BI dashboard, and you need to be able to trace how the answer was produced.
+
+Third, LLMs now help with the cold-start problem. The ontology modeling and rule extraction that used to require weeks of manual work can now start with an LLM pulling candidate concepts and draft rules from legacy docs and SQL queries, with humans reviewing the output. The barrier to getting started is far lower than it was a few years ago.
+
+## Neuro-symbolic AI: one proposes, the other verifies
+
+Going back to the CEO's question, why can't an LLM handle it alone?
+
+I have always felt that LLMs excel at fuzzy interpretation, but struggle with strict rule compliance. Under the hood they are probabilistic models, and their reasoning is non-deterministic. They are great at reading a 40-page contract, parsing a casual question, or matching inconsistent customer names. Ask them to run multi-step logical deductions strictly according to finance and supply chain policies, though, and they can skip a step or invent one at any time.
+
+In finance, healthcare, government, or serious business analytics, "mostly right" cannot ship to production.
+
+The AWS guide takes a **neuro-symbolic AI** approach, pairing LLMs with traditional symbolic reasoning.
+
+The two complement each other well. Once you define concept relationships, data constraints (such as SHACL), and inference rules (such as SWRL), symbolic reasoning is completely deterministic, and every step can be traced back to its basis. If a rule says a subsidiary belongs to a parent company and their contract totals should be combined, the condition is either met or it is not. There is no ambiguity.
+
+One point in the guide stood out to me: **anything an LLM extracts or generates is only a proposal until it has been verified. It is not yet knowledge.**
+
+![Neuro-symbolic loop: the LLM handles semantic interpretation and proposals, while symbolic reasoning enforces constraints and deterministic inference](/static/blog/2026-11-30-aws-semantic-layer/01-neuro-symbolic-loop-eng.png)
+
+In practice, the workflow is clean. The LLM reads the question and source material and drafts a proposal. The symbolic reasoner checks that proposal against the ontology and business rules and runs deterministic inference. If there is a conflict, it sends the violation back for revision. Only after validation passes does the answer go out to the user.
+
+## A five-layer architecture from raw data to applications
+
+How do you build this in engineering terms without ripping out your existing databases?
+
+The guide borrows the classic **DIKW (Data, Information, Knowledge, Wisdom)** hierarchy and adds an orchestration layer on top, forming five layers from bottom to top:
+
+![Knowledge semantic layer five-layer architecture: from heterogeneous data sources through information, knowledge, and wisdom layers to the top orchestration layer for agents and applications](/static/blog/2026-11-30-aws-semantic-layer/02-dikw-semantic-architecture-eng.png)
+
+At the bottom is the **Data layer**: the relational databases, data lakes, contract documents, and APIs the company already runs.
+
+One level up is the **Information layer**. Raw documents are hard for AI to use directly, so this layer handles ingestion and organization, such as entity extraction and GraphRAG indexing, storing structured, searchable information in a semantic graph store.
+
+The third layer is the **Knowledge layer**, where information is organized around an **Ontology**. In standard terminology, this splits into the `TBox` and the `ABox`:
+
+- `TBox` (terminological box) holds the schema and rules, such as what qualifies as a "major account" or how returns are deducted from net contract value.
+- `ABox` (assertional box) holds concrete business facts, such as a specific customer or an individual order.
+
+While reading this section, I paid close attention to the data migration question. Extracting all ERP and CRM records into a separate graph database would be a heavy engineering lift, and keeping two copies of the data makes reconciliation painful. That is why this architecture uses a **Virtual Knowledge Graph (VKG)**: the data stays in the original relational databases, and you map table columns to ontology concepts. At query time, the system translates high-level semantic queries into SQL on the fly and runs them against the source databases. Your knowledge becomes queryable, verifiable, and linked without duplicating the underlying storage.
+
+Above that sits the **Wisdom layer**. You can think of it as meta-knowledge, managing how the knowledge itself evolves. Company metrics and business rules change regularly. This layer covers ontology reasoning, evaluation, truth maintenance, and context graphs so the model can be evaluated and updated as new information arrives, keeping the semantic layer from going stale a few months after launch.
+
+At the top is the **Orchestration layer**, which faces applications directly. Using protocols like MCP, it wraps retrieval, querying, and reasoning capabilities so BI tools, domain Q&A bots, and ontology maintenance agents all talk to the same foundation. Because every entry point queries the same underlying definitions, the numbers stay consistent across tools.
+
+## Closing thoughts
+
+When enterprise agent projects underperform, many teams reach for prompt tweaks first, or wait for the next stronger model.
+
+If you step back, though, most company rules are scattered across abbreviated table names, legacy code, and veteran employees' memories. Even a newly hired engineer has to ask around for days to piece them together. Expecting an AI to glance at a database schema and guess everything right was never realistic.
+
+The more autonomously an agent operates, the less room there is for guessing business semantics. Now that LLMs can shoulder much of the upfront extraction work, turning a company's core data and rules into a clear knowledge semantic layer is what makes enterprise agents usable in practice.
+
+---
+
+**References**
+
+- AWS Prescriptive Guidance: [Semantic layer for agentic AI using ontology reasoning and virtual knowledge graphs](https://docs.aws.amazon.com/prescriptive-guidance/latest/semantic-layer-agentic-ai-ontology-reasoning-virtual-knowledge-graph/introduction.html)

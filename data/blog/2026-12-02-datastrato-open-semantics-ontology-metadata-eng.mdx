@@ -1,0 +1,106 @@
+---
+title: 'Your Agent Can Find the Data, So Why Are the Numbers Still Wrong? On Metadata, Open Semantics, and Ontology'
+date: 2026-12-02
+tags:
+  - Artificial Intelligence
+  - Knowledge Engineering
+  - Ontology
+  - Gravitino
+summary: Finding the right table and writing valid SQL does not guarantee accurate business metrics. Based on Datastrato's talk on open semantics, ontology, and unified metadata, this post examines how the three divide responsibilities and how a review workflow keeps enterprise context fresh.
+draft: false
+---
+
+After writing about [AWS's knowledge semantic layer](/blog/2026-11-30-aws-semantic-layer-eng), I read a talk from Datastrato shared in the DataforAI community. It focused on combining open semantics, ontology, and unified metadata to give agents reliable business context.
+
+The talk opened with a very practical question: **if an agent is already connected to the data catalog, can locate the right tables, and writes syntactically valid SQL, why does it still get a "revenue" metric wrong?**
+
+The reason is easy to see once you look closely. A database schema describes how data is stored, not what the business rules are. An orders table might have both `order_date` and `ship_date`. Looking at the columns alone, an agent has no way to know which date finance uses to recognize revenue. Similarly, if someone asks for "revenue by product category," the underlying tables might contain both gross transaction totals and `net_revenue` after refunds and discounts. Pick the wrong column, and the entire answer is off.
+
+When teams run into this, their first instinct is often to copy their existing BI metric definitions over for AI to use. While taking notes on this, I had a simple realization: **if you design your underlying knowledge structure strictly from a BI perspective, whatever you build on top will probably end up behaving like another BI tool.** Reporting systems are good at answering fixed dashboard aggregations. Once an agent needs to work across domains to investigate questions like "which columns contain personal data, and are masking and access controls applied?", a BI metric model alone cannot cover it.
+
+Handling those different kinds of questions usually takes more than one component. Datastrato splits agent context into three core parts, backed by governance that runs across all of them.
+
+## Three pillars: clear roles and task-specific routing
+
+The original talk calls these three parts the "three pillars": **Unified Metadata**, **Open Semantics**, and **Ontology**. Each has a clear boundary:
+
+- **Unified Metadata** answers "where is the data, and how do we access it?" Projects like Apache Gravitino describe the identity, schema, lineage, and access interfaces of heterogeneous data assets in one place. It handles discovery and access, without making business semantic judgments.
+- **Open Semantics** answers "what does the data mean to the business?" Specifications like Apache Ossie standardize metrics, dimensions, calculation logic, and an exchange format across tools so BI dashboards, business apps, and agents do not each compute a different number.
+- **Business Ontology** answers "how do entities relate, and what constraints apply?" It models business entities, concepts, and relationships. Still, the ontology only defines concepts and their boundaries; resolving those down to a specific physical table or column remains the job of metadata.
+
+Across all three, **Governance** handles identity and permissions, versioning, validation, auditing, and feedback.
+
+One design detail in the talk stood out to me: **semantic model queries and ontology queries are kept separate. The three pillars are not a fixed pipeline that every request has to pass through in order; instead, the system composes the context each task actually needs.**
+
+![Three pillars and task-specific routing: Unified Metadata, Open Semantics, and Ontology combine dynamically under unified governance for revenue analytics and personal data compliance tasks](/static/blog/2026-12-02-datastrato-open-semantics-ontology-metadata/01-three-pillars-routing-eng.png)
+
+Comparing two common tasks makes the difference clear.
+
+The first task is **calculating revenue by product category**. The system starts with the glossary to interpret what `revenue` means in the current business context, uses the semantic model to pick the standard `net_revenue` metric and its calculation rules, calls metadata to locate the underlying physical tables, and hands the query off to the execution engine to compile and run SQL. This path resolves business meaning.
+
+The second task is **auditing personal data and its protection status**. No metric aggregation is involved here. The system scopes the request to the Commerce domain, queries the ontology for concepts and entity relationships tied to "personal data," uses metadata to return the exact physical columns, and passes them to a policy engine to check masking and access controls. This path resolves conceptual relationships.
+
+Both paths invoke different components, yet they rest on the same shared foundation: unified domains, glossaries, governed assets, and caller identity.
+
+## How to build it: top-down or bottom-up?
+
+Once the layers are clear on paper, the harder question is engineering rollout. With so many existing systems in an enterprise, how do you actually build and maintain this context foundation?
+
+In practice, teams tend to hit four obstacles: fragmented semantic definitions maintained separately across BI, apps, and agents; clear technical schemas paired with unclear business rules; inconsistent asset identifiers and access methods across heterogeneous systems; and constant change in tables, business rules, and usage patterns. **Building it once does not mean it stays right**, and context goes stale fast.
+
+Teams starting out usually weigh two approaches.
+
+The first is **top-down**, driven by concrete application tasks. You pick one high-value scenario, such as revenue analysis or customer support, map out the metrics, entities, rules, and reference Q&A it needs, and bind a limited set of tables and tools. Boundaries are clear, validation is fast, and business stakeholders can participate easily. The downside of doing only top-down work is just as obvious: definitions end up coupled to a single application, leading to duplicated modeling. A revenue agent defines `revenue`, `customer`, and `order`, and a month later a customer support agent down the hall ends up defining them all over again.
+
+The second is **bottom-up**, driven by metadata governance. You roll out a unified catalog, asset identifiers, cross-engine access, and permission audits first, getting broad technical coverage. The problem is that technical structure cannot replace business judgment. As in the opening example, a catalog can accurately list both `order_date` and `ship_date` and map foreign-key relationships across tables, yet deciding which date recognizes revenue still has to be tested against real business tasks.
+
+The safer path is to **run both directions in parallel and meet in the middle**. Real business scenarios set the priorities, while metrics and rules validated through those tasks get promoted into the shared foundation with proper asset bindings and unified publishing. When both sides reinforce each other, what you accumulate is reusable, verified knowledge.
+
+## Keeping context fresh: model publishing requires review
+
+More than how to build this from scratch, what interested me most in Datastrato's design was how it keeps context from going stale.
+
+Many teams treat a semantic layer or ontology as a one-off project and rarely touch it after launch. In production, three kinds of changes continuously affect model accuracy, and all three matter equally:
+
+- **Technical changes**: underlying columns, schemas, mappings, and permissions shift.
+- **Business changes**: metric definitions, classifications, and scopes evolve.
+- **Usage feedback**: agent queries fail, ambiguities surface, or business users provide manual corrections.
+
+When that feedback comes in, it is easy to take a shortcut: if the agent already discovered a new clue or received a correction from a human during a session, why not let it write that update straight back into the model to save maintenance effort?
+
+The talk draws a firm line here: **learned evidence must never silently overwrite verified objects.** In other words, clues collected at runtime cannot bypass review and overwrite official definitions already in effect.
+
+![Keeping context fresh through governed review: technical changes, business updates, and usage feedback enter candidate context first and pass through a four-step review workflow before becoming verified context](/static/blog/2026-12-02-datastrato-open-semantics-ontology-metadata/02-context-review-lifecycle-eng.png)
+
+In the workflow, every detected change or piece of usage feedback enters **Candidate Context** first, preserving its source and confidence level while remaining unofficial. From there it goes through a clear **Review Workflow**: impact analysis, validation, approval, and finally publishing with an audit log. Only after maintainers sign off does it become **Verified Context** in the official glossary or semantic model.
+
+This matches what I wrote in my previous post: whether it is an LLM-extracted draft or feedback gathered in production, nothing should become an official company definition until it passes review.
+
+## From shared models to an executable context platform
+
+In product terms, Datastrato organizes its AI Context Platform into four layers: **USE** at the top serving agents, BI, and business apps; **CONTEXT** below it holding open semantics, ontology, domains, and glossaries; **ASSET** beneath that handling unified metadata, asset mapping, and access APIs; and **EXECUTE** at the bottom connecting to query engines, business APIs, and workflows. On the side, governance (identity, policies, versioning, validation, auditing, and feedback) spans every layer.
+
+From a user workflow standpoint, that maps neatly to four stages:
+
+- **DISCOVER**: connect heterogeneous assets through unified metadata, narrow search scope with domains, and clarify terms with glossaries, built on data ingestion pipelines and Apache Gravitino.
+- **MODEL**: define metrics, dimensions, and joins with Ossie semantic models, complemented by sidecar ontology practices for conceptual relationships.
+- **GOVERN**: manage authorization, review, certification, and versioning for models and assets, running policy checks before execution via Datastrato.
+- **SERVE**: expose capabilities over REST and MCP tools, compile queries for the caller's execution engine, and return the model used, its owner, and its basis directly to the agent.
+
+On the product roadmap, these capabilities roll out in phases. Gravitino 1.3 already provides foundations like tags, policies, MCP support, and a Jena sidecar. The planned 2.0 open-source release and Datastrato 2.0 add Ossie models, business domains, glossaries, semantic MCP, and governance tooling such as data stewardship and OPA. Native ontology support and context graphs are planned beyond 2.0.
+
+## Closing thoughts
+
+Coming back to the original question of why an agent miscalculates revenue: teaching models to write better SQL is not enough. You first have to sort out where the assets live, how metrics are defined, and how business concepts relate, then back that up with a real review and governance process.
+
+Metadata handles location, open semantics handles definitions, and ontology handles relationships, each stepping in when a task calls for it. Changes and feedback from production go into a staging area first and only take effect after review. Once that foundation is solid, agents have context they can actually rely on.
+
+Haosen, 2026-12-02
+
+---
+
+**References**
+
+- DataforAI Community (Datastrato / DACon talk): [Open Semantics, Ontology, and Metadata (Chinese)](https://mp.weixin.qq.com/s/e-HDHnc6C0btg0IGwpYWGA)
+- Apache Gravitino: [github.com/apache/gravitino](https://github.com/apache/gravitino)
+- Apache Ossie: [github.com/apache/ossie](https://github.com/apache/ossie)
