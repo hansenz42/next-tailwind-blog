@@ -13,7 +13,10 @@ const siteMetadata = {
   // mastodon: 'https://mastodon.social/@mastodonuser',
   email: 'hansenz42@outlook.com',
   github: 'https://github.com/hansenz42',
-  googleSiteVerification: '2nNR6fnkid3ON1sobk49qbls553VW_XxbKkn5jqyFk0',
+  googleSiteVerification: [
+    '2nNR6fnkid3ON1sobk49qbls553VW_XxbKkn5jqyFk0',
+    'kwy5aqklsA8S_TwIA6Chhz93TgyG6wcIh-LscFw2K1s',
+  ],
   zhihu: 'https://www.zhihu.com/people/hnsn42',
   wechat_qr: '/static/images/qrcode-for-gh.png',
   // jianshu: 'https://www.jianshu.com/u/093df07ec856',
