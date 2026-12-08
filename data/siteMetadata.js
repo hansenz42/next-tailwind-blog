@@ -1,10 +1,10 @@
 /** @type {import("pliny/config").PlinyConfig } */
 const siteMetadata = {
   title: '阿森毛不多',
-  author: '浩森Hansen',
+  author: '浩森 Hansen',
   headerTitle: '阿森毛不多',
-  description: '',
-  language: 'zh-cn',
+  description: '浩森的技术博客：系统架构、AI Agent、知识工程、本体论、算法工程与云原生技术实践。',
+  language: 'zh-CN',
   theme: 'system', // system, dark or light
   siteUrl: 'https://www.imassen.com',
   siteRepo: 'https://github.com/hansenz42/next-blog',

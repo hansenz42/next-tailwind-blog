@@ -1,18 +1,27 @@
 import Link from '@/components/Link'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
+import { getLocaleConfig, type Locale } from '@/data/i18n'
 import { formatDate } from 'pliny/utils/formatDate'
 import Image from '@/components/Image'
 import NewsletterForm from 'pliny/ui/NewsletterForm'
-import { allAuthors, Authors } from 'contentlayer/generated'
-import { coreContent } from 'pliny/utils/contentlayer'
+import { allAuthors, Authors, type Blog } from 'contentlayer/generated'
+import { coreContent, type CoreContent } from 'pliny/utils/contentlayer'
 
 const MAX_DISPLAY = 5
 
-export default function Home({ posts }) {
-  const author = allAuthors.find((p) => p.slug === 'default') as Authors
+export default function Home({
+  posts,
+  locale = 'zh',
+}: {
+  posts: CoreContent<Blog>[]
+  locale?: Locale
+}) {
+  const config = getLocaleConfig(locale)
+  const authorSlug = locale === 'en' ? 'en' : 'default'
+  const author = (allAuthors.find((p) => p.slug === authorSlug) ||
+    allAuthors.find((p) => p.slug === 'default')) as Authors
   const mainContent = coreContent(author)
-  const avatar = author.avatar
 
   return (
     <>
@@ -31,53 +40,41 @@ export default function Home({ posts }) {
               </div>
             </div>
             <h1 className="text-3xl leading-9 font-extrabold tracking-tight text-gray-900 sm:text-4xl sm:leading-10 dark:text-gray-100">
-              I am {mainContent.name}
+              {locale === 'en' ? `Hi, I am ${mainContent.name}` : `你好，我是 ${mainContent.name}`}
             </h1>
-            <h2 className="prose text-lg text-gray-600 dark:text-gray-400">
-              {siteMetadata.description}
-            </h2>
-            <h2 className="prose text-lg text-gray-600 dark:text-gray-400">
-              系统架构师：知识工程，算法工程，云原生技术
-              <br />
-            </h2>
-            <h2 className="prose text-lg text-gray-600 dark:text-gray-400">
-              System Architect: Knowledge engineering, algorithm engineering, and cloud-native
-              technology.
-              <br />
-            </h2>
+            <p className="prose mx-auto text-lg text-gray-600 dark:text-gray-400">
+              {config.heroSubtitle}
+            </p>
           </div>
         </div>
       </div>
       <div className="my-4 border-t border-gray-200 dark:border-gray-700"></div>
       <div className="divide-y divide-gray-200 dark:divide-gray-700">
         <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-          {!posts.length && 'No posts found.'}
+          {!posts.length && config.ui.noPosts}
           {posts.slice(0, MAX_DISPLAY).map((post) => {
-            const { slug, date, title, summary, tags } = post
+            const { path, date, title, summary, tags } = post
             return (
-              <li key={slug} className="py-12">
+              <li key={path} className="py-12">
                 <article>
                   <div className="space-y-2 xl:grid xl:grid-cols-4 xl:items-baseline xl:space-y-0">
                     <dl>
-                      <dt className="sr-only">Published on</dt>
+                      <dt className="sr-only">{config.ui.publishedOn}</dt>
                       <dd className="text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
-                        <time dateTime={date}>{formatDate(date, siteMetadata.locale)}</time>
+                        <time dateTime={date}>{formatDate(date, config.dateLocale)}</time>
                       </dd>
                     </dl>
                     <div className="space-y-5 xl:col-span-3">
                       <div className="space-y-6">
                         <div>
                           <h2 className="text-2xl leading-8 font-bold tracking-tight">
-                            <Link
-                              href={`/blog/${slug}`}
-                              className="text-gray-900 dark:text-gray-100"
-                            >
+                            <Link href={`/${path}`} className="text-gray-900 dark:text-gray-100">
                               {title}
                             </Link>
                           </h2>
                           <div className="flex flex-wrap">
                             {tags.map((tag) => (
-                              <Tag key={tag} text={tag} />
+                              <Tag key={tag} text={tag} locale={locale} />
                             ))}
                           </div>
                         </div>
@@ -87,11 +84,11 @@ export default function Home({ posts }) {
                       </div>
                       <div className="text-base leading-6 font-medium">
                         <Link
-                          href={`/blog/${slug}`}
+                          href={`/${path}`}
                           className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                          aria-label={`Read more: "${title}"`}
+                          aria-label={`${config.ui.readMore}: "${title}"`}
                         >
-                          Read more &rarr;
+                          {config.ui.readMore} &rarr;
                         </Link>
                       </div>
                     </div>
@@ -105,11 +102,11 @@ export default function Home({ posts }) {
       {posts.length > MAX_DISPLAY && (
         <div className="flex justify-end text-base leading-6 font-medium">
           <Link
-            href="/blog"
+            href={`${config.prefix}/blog`}
             className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-            aria-label="All posts"
+            aria-label={config.ui.allPosts}
           >
-            All Posts &rarr;
+            {config.ui.allPosts} &rarr;
           </Link>
         </div>
       )}

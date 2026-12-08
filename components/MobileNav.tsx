@@ -4,18 +4,19 @@ import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/re
 import { disableBodyScroll, enableBodyScroll, clearAllBodyScrollLocks } from 'body-scroll-lock'
 import { Fragment, useState, useEffect, useRef } from 'react'
 import Link from './Link'
-import headerNavLinks from '@/data/headerNavLinks'
+import LanguageSwitch from './LanguageSwitch'
+import { getLocaleConfig, type Locale } from '@/data/i18n'
 
-const MobileNav = () => {
+const MobileNav = ({ locale = 'zh' }: { locale?: Locale }) => {
   const [navShow, setNavShow] = useState(false)
   const navRef = useRef(null)
+  const config = getLocaleConfig(locale)
 
   const onToggleNav = () => {
     setNavShow((status) => {
       if (status) {
         enableBodyScroll(navRef.current)
       } else {
-        // Prevent scrolling
         disableBodyScroll(navRef.current)
       }
       return !status
@@ -70,9 +71,9 @@ const MobileNav = () => {
                 ref={navRef}
                 className="mt-8 flex h-full basis-0 flex-col items-start overflow-y-auto pt-2 pl-12 text-left"
               >
-                {headerNavLinks.map((link) => (
+                {config.navLinks.map((link) => (
                   <Link
-                    key={link.title}
+                    key={link.href}
                     href={link.href}
                     className="hover:text-primary-500 dark:hover:text-primary-400 mb-4 py-2 pr-4 text-2xl font-bold tracking-widest text-gray-900 outline outline-0 dark:text-gray-100"
                     onClick={onToggleNav}
@@ -80,6 +81,13 @@ const MobileNav = () => {
                     {link.title}
                   </Link>
                 ))}
+                <div className="mt-4">
+                  <LanguageSwitch
+                    locale={locale}
+                    onClick={onToggleNav}
+                    className="hover:text-primary-500 dark:hover:text-primary-400 py-2 pr-4 text-xl font-semibold text-gray-700 dark:text-gray-300"
+                  />
+                </div>
               </nav>
 
               <button

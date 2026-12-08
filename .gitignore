@@ -24,9 +24,11 @@ public/sitemap.xml
 
 # rss feed
 /public/feed.xml
+/public/en/feed.xml
 
 # search
 /public/search.json
+/public/search-en.json
 
 # misc
 .DS_Store

@@ -87,6 +87,20 @@ module.exports = () => {
       ],
       unoptimized,
     },
+    async redirects() {
+      return [
+        {
+          source: '/blog/:slug(.*)-eng',
+          destination: '/en/blog/:slug',
+          permanent: true,
+        },
+        {
+          source: '/blog/:slug(.*)-eng/',
+          destination: '/en/blog/:slug/',
+          permanent: true,
+        },
+      ]
+    },
     async headers() {
       return [
         {

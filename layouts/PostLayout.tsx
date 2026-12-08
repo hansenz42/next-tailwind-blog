@@ -8,12 +8,9 @@ import SectionContainer from '@/components/SectionContainer'
 import Image from '@/components/Image'
 import Tag from '@/components/Tag'
 import siteMetadata from '@/data/siteMetadata'
+import { getLocaleConfig, type Locale } from '@/data/i18n'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import CreativeCommonsLicense from '@/components/CreativeCommons'
-
-const editUrl = (path) => `${siteMetadata.siteRepo}/blob/main/data/${path}`
-const discussUrl = (path) =>
-  `https://mobile.twitter.com/search?q=${encodeURIComponent(`${siteMetadata.siteUrl}/${path}`)}`
 
 const postDateTemplate: Intl.DateTimeFormatOptions = {
   weekday: 'long',
@@ -27,12 +24,23 @@ interface LayoutProps {
   authorDetails: CoreContent<Authors>[]
   next?: { path: string; title: string }
   prev?: { path: string; title: string }
+  locale?: Locale
+  alternateHref?: string
   children: ReactNode
 }
 
-export default function PostLayout({ content, authorDetails, next, prev, children }: LayoutProps) {
-  const { filePath, path, slug, date, title, tags } = content
-  const basePath = path.split('/')[0]
+export default function PostLayout({
+  content,
+  authorDetails,
+  next,
+  prev,
+  locale = 'zh',
+  alternateHref,
+  children,
+}: LayoutProps) {
+  const { slug, date, title, tags } = content
+  const config = getLocaleConfig(locale)
+  const blogHref = `${config.prefix}/blog`
 
   return (
     <SectionContainer>
@@ -43,10 +51,10 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
             <div className="space-y-1 text-center">
               <dl className="space-y-10">
                 <div>
-                  <dt className="sr-only">Published on</dt>
+                  <dt className="sr-only">{config.ui.publishedOn}</dt>
                   <dd className="text-base leading-6 font-medium text-gray-500 dark:text-gray-400">
                     <time dateTime={date}>
-                      {new Date(date).toLocaleDateString(siteMetadata.locale, postDateTemplate)}
+                      {new Date(date).toLocaleDateString(config.dateLocale, postDateTemplate)}
                     </time>
                   </dd>
                 </div>
@@ -54,6 +62,16 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               <div>
                 <PageTitle>{title}</PageTitle>
               </div>
+              {alternateHref && (
+                <div className="pt-3">
+                  <Link
+                    href={alternateHref}
+                    className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400 inline-flex items-center rounded-full border border-gray-200 px-3 py-1 text-sm font-medium dark:border-gray-700"
+                  >
+                    {config.ui.otherVersionPrompt} &rarr;
+                  </Link>
+                </div>
+              )}
             </div>
           </header>
           <div className="grid-rows-[auto_1fr] divide-y divide-gray-200 pb-8 xl:grid xl:grid-cols-4 xl:gap-x-6 xl:divide-y-0 dark:divide-gray-700">
@@ -97,12 +115,6 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
             <div className="divide-y divide-gray-200 xl:col-span-3 xl:row-span-2 xl:pb-0 dark:divide-gray-700">
               <div className="prose dark:prose-invert max-w-none pt-10 pb-8">{children}</div>
               <div className="pt-6 pb-6 text-sm text-gray-700 dark:text-gray-300">
-                {/*<Link href={discussUrl(path)} rel="nofollow">*/}
-                {/*  Discuss on Twitter*/}
-                {/*</Link>*/}
-                {/*{` • `}*/}
-                {/*<Link href={editUrl(filePath)}>View on GitHub</Link>*/}
-                {/*{` • `}*/}
                 <CreativeCommonsLicense />
               </div>
               {siteMetadata.comments && (
@@ -119,11 +131,11 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                 {tags && (
                   <div className="py-4 xl:py-8">
                     <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                      Tags
+                      {config.ui.tags}
                     </h2>
                     <div className="flex flex-wrap">
                       {tags.map((tag) => (
-                        <Tag key={tag} text={tag} />
+                        <Tag key={tag} text={tag} locale={locale} />
                       ))}
                     </div>
                   </div>
@@ -133,7 +145,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                     {prev && prev.path && (
                       <div>
                         <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                          Previous Article
+                          {config.ui.previousArticle}
                         </h2>
                         <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
                           <Link href={`/${prev.path}`}>{prev.title}</Link>
@@ -143,7 +155,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
                     {next && next.path && (
                       <div>
                         <h2 className="text-xs tracking-wide text-gray-500 uppercase dark:text-gray-400">
-                          Next Article
+                          {config.ui.nextArticle}
                         </h2>
                         <div className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400">
                           <Link href={`/${next.path}`}>{next.title}</Link>
@@ -155,11 +167,11 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
               </div>
               <div className="pt-4 xl:pt-8">
                 <Link
-                  href={`/${basePath}`}
+                  href={blogHref}
                   className="text-primary-500 hover:text-primary-600 dark:hover:text-primary-400"
-                  aria-label="Back to the blog"
+                  aria-label={config.ui.backToBlog}
                 >
-                  &larr; Back to the blog
+                  &larr; {config.ui.backToBlog}
                 </Link>
               </div>
             </footer>

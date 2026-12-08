@@ -43,11 +43,24 @@ const icon = fromHtmlIsomorphic(
   { fragment: true }
 )
 
+const getRawSlug = (doc) => doc._raw.flattenedPath.replace(/^.+?(\/)/, '')
+
+const getPostLang = (doc): 'zh' | 'en' => {
+  if (doc.language === 'en' || doc.language === 'zh') return doc.language
+  const rawSlug = getRawSlug(doc)
+  return rawSlug.endsWith('-eng') ? 'en' : 'zh'
+}
+
+const getCanonicalSlug = (doc) => {
+  const rawSlug = getRawSlug(doc)
+  return getPostLang(doc) === 'en' ? rawSlug.replace(/-eng$/, '') : rawSlug
+}
+
 const computedFields: ComputedFields = {
   readingTime: { type: 'json', resolve: (doc) => readingTime(doc.body.raw) },
   slug: {
     type: 'string',
-    resolve: (doc) => doc._raw.flattenedPath.replace(/^.+?(\/)/, ''),
+    resolve: (doc) => getRawSlug(doc),
   },
   path: {
     type: 'string',
@@ -61,24 +74,48 @@ const computedFields: ComputedFields = {
 }
 
 /**
- * Count the occurrences of all tags across blog posts and write to json file
+ * Count the occurrences of all tags across blog posts per language and write to json files
  */
 async function createTagCount(allBlogs) {
-  const tagCount: Record<string, number> = {}
+  const tagCountZh: Record<string, number> = {}
+  const tagCountEn: Record<string, number> = {}
+
   allBlogs.forEach((file) => {
     if (file.tags && (!isProduction || file.draft !== true)) {
+      const target = file.lang === 'en' ? tagCountEn : tagCountZh
       file.tags.forEach((tag) => {
         const formattedTag = slug(tag)
-        if (formattedTag in tagCount) {
-          tagCount[formattedTag] += 1
+        if (formattedTag in target) {
+          target[formattedTag] += 1
         } else {
-          tagCount[formattedTag] = 1
+          target[formattedTag] = 1
         }
       })
     }
   })
-  const formatted = await prettier.format(JSON.stringify(tagCount, null, 2), { parser: 'json' })
-  writeFileSync('./app/tag-data.json', formatted)
+
+  const formattedZh = await prettier.format(JSON.stringify(tagCountZh, null, 2), { parser: 'json' })
+  const formattedEn = await prettier.format(JSON.stringify(tagCountEn, null, 2), { parser: 'json' })
+  writeFileSync('./app/tag-data.json', formattedZh)
+  writeFileSync('./app/tag-data-en.json', formattedEn)
+}
+
+async function createBilingualSlugs(allBlogs) {
+  const zhSlugs = new Set<string>()
+  const enSlugs = new Set<string>()
+  allBlogs.forEach((post) => {
+    if (isProduction && post.draft === true) return
+    if (post.lang === 'en') {
+      enSlugs.add(post.canonicalSlug)
+    } else {
+      zhSlugs.add(post.canonicalSlug)
+    }
+  })
+  const bilingual = Array.from(zhSlugs)
+    .filter((s) => enSlugs.has(s))
+    .sort()
+  const formatted = await prettier.format(JSON.stringify(bilingual, null, 2), { parser: 'json' })
+  writeFileSync('./app/bilingual-slugs.json', formatted)
 }
 
 function createSearchIndex(allBlogs) {
@@ -86,10 +123,13 @@ function createSearchIndex(allBlogs) {
     siteMetadata?.search?.provider === 'kbar' &&
     siteMetadata.search.kbarConfig.searchDocumentsPath
   ) {
+    const zhBlogs = allBlogs.filter((post) => post.lang !== 'en')
+    const enBlogs = allBlogs.filter((post) => post.lang === 'en')
     writeFileSync(
       `public/${path.basename(siteMetadata.search.kbarConfig.searchDocumentsPath)}`,
-      JSON.stringify(allCoreContent(sortPosts(allBlogs)))
+      JSON.stringify(allCoreContent(sortPosts(zhBlogs)))
     )
+    writeFileSync('public/search-en.json', JSON.stringify(allCoreContent(sortPosts(enBlogs))))
     console.log('Local search index generated...')
   }
 }
@@ -110,21 +150,44 @@ export const Blog = defineDocumentType(() => ({
     layout: { type: 'string' },
     bibliography: { type: 'string' },
     canonicalUrl: { type: 'string' },
+    language: { type: 'string' },
   },
   computedFields: {
     ...computedFields,
+    lang: {
+      type: 'string',
+      resolve: (doc) => getPostLang(doc),
+    },
+    canonicalSlug: {
+      type: 'string',
+      resolve: (doc) => getCanonicalSlug(doc),
+    },
+    path: {
+      type: 'string',
+      resolve: (doc) => {
+        const postLang = getPostLang(doc)
+        const cSlug = getCanonicalSlug(doc)
+        return postLang === 'en' ? `en/blog/${cSlug}` : `blog/${cSlug}`
+      },
+    },
     structuredData: {
       type: 'json',
-      resolve: (doc) => ({
-        '@context': 'https://schema.org',
-        '@type': 'BlogPosting',
-        headline: doc.title,
-        datePublished: doc.date,
-        dateModified: doc.lastmod || doc.date,
-        description: doc.summary,
-        image: doc.images ? doc.images[0] : siteMetadata.socialBanner,
-        url: `${siteMetadata.siteUrl}/${doc._raw.flattenedPath}`,
-      }),
+      resolve: (doc) => {
+        const postLang = getPostLang(doc)
+        const cSlug = getCanonicalSlug(doc)
+        const routePath = postLang === 'en' ? `en/blog/${cSlug}` : `blog/${cSlug}`
+        return {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: doc.title,
+          datePublished: doc.date,
+          dateModified: doc.lastmod || doc.date,
+          description: doc.summary,
+          inLanguage: postLang === 'en' ? 'en-US' : 'zh-CN',
+          image: doc.images ? doc.images[0] : siteMetadata.socialBanner,
+          url: `${siteMetadata.siteUrl}/${routePath}`,
+        }
+      },
     },
   },
 }))
@@ -183,7 +246,8 @@ export default makeSource({
   },
   onSuccess: async (importData) => {
     const { allBlogs } = await importData()
-    createTagCount(allBlogs)
+    await createTagCount(allBlogs)
+    await createBilingualSlugs(allBlogs)
     createSearchIndex(allBlogs)
   },
 })
