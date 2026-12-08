@@ -1,0 +1,77 @@
+---
+title: "Back to the Source: Tom Gruber's Engineering Definition of Ontology"
+date: 2026-12-08
+tags:
+  - Knowledge Engineering
+  - Ontology
+summary: In data systems and AI agent architectures, "ontology" often gets confused with either abstract philosophy or heavyweight knowledge graphs. Revisiting Tom Gruber's entry in the Encyclopedia of Database Systems clarifies why an ontology only cares about semantics, how it decouples from implementation, and why even a clear API specification can act as one.
+draft: false
+---
+
+While organizing my notes on knowledge engineering and enterprise semantic layers, I noticed the word "ontology" showing up more and more often. Yet whenever people bring it up in conversation, they tend to picture very different things. Some think of Aristotelian philosophy; others assume you need RDF, OWL, and a full graph database stack before the term even applies.
+
+To sort out the basics, I went back and reread Tom Gruber's classic entry [Ontology (Definition)](https://tomgruber.org/writing/definition-of-ontology/) from the _Encyclopedia of Database Systems_. In it, Gruber builds on his famous 1993 line ("an ontology is an explicit specification of a conceptualization") and reframes it in practical terms for computer science and database engineering.
+
+After reading through it again, my main takeaway is simple: **in engineering, an ontology is a method of representation. It uses a coherent logical breakdown to express business concepts and rules in a formal way so different systems can pass them around without misunderstanding.**
+
+## Why a database schema is not an ontology
+
+The first step in Gruber's definition is drawing a clear line between the semantic level and the logical or physical level.
+
+Database schemas describe how data is structured and stored at the logical and physical layers. An ontology sits at the **semantic level**. It defines the entities, concepts, attributes, and relationships that belong to a domain, along with the logical constraints that keep them consistent.
+
+Because an ontology does not tie itself to any lower-level storage model, it is mainly used where systems have to talk across boundaries: integrating heterogeneous databases, enabling interoperability between independent applications, or specifying interfaces for knowledge-based services. Put another way, it is a knowledge and data approach built for connected systems, not a replacement for a database table.
+
+## An engineering artifact broader than you might think
+
+"Ontology" started as a philosophical term for the study of existence, such as Aristotle's categories of substance and quality. Once adopted by computer and information science, however, it became a technical term for a purpose-built artifact designed to model knowledge about some domain, real or imagined.
+
+In engineering, an ontology is always application-oriented.
+
+A common criticism of Gruber's 1993 definition is that it sounds too broad. Calling it an "explicit specification of a conceptualization" seems to cover everything from a plain glossary to a formal theory written in predicate calculus.
+
+Gruber's response is straightforward. A relational database with a single table and a single column is still an instance of the relational model. Taken pragmatically, an ontology is an engineering tool defined by how it is used: if it provides the representational machinery to instantiate domain models, query knowledge services, and express the results, it is doing the job of an ontology.
+
+Following that logic, the boundary is much wider than most people assume. Take the API documentation for a search service. If it defines query fields and shared conventions clearly enough for callers and the service to agree on what terms mean, that glossary already functions as an ontology.
+
+The same applies to specification documents in general. Any spec that captures domain knowledge, describes an abstract data model, and establishes a shared agreement across collaborators is acting as an ontology, regardless of whether it is written in OWL or plain text.
+
+## As an interface contract: semantics without implementation lock-in
+
+In the "Scientific Fundamentals" section, Gruber makes the software role of an ontology explicit: it serves as an **interface specification**.
+
+An ontology provides a vocabulary and formal constraints for making assertions, governing the inputs and outputs of knowledge agents and giving different agents a shared language. Committing to an ontology means that whatever statements an agent sends or receives must be logically consistent with the ontology's definitions, much like SQL inserts must satisfy a table's integrity constraints.
+
+Crucially, **an agent supporting that interface does not have to use the ontology's terms as its internal knowledge encoding.**
+
+Internally, an agent can store data in relational tables, vector indexes, or custom in-memory structs. None of that matters to the ontology, which only specifies the contract for exchanging data across systems.
+
+Gruber illustrates this with primary keys. In conventional database design, we assign primary key identifiers to distinguish individual records. Yet a primary key is an artifact of the modeling process, not something that exists in the business domain. In an ontology, you can state directly that an individual belongs to a class, or that class A is a subclass of class B, without ever mentioning primary keys or foreign-key joins.
+
+That separation is the real dividing line between ontology design and database design: an ontology cares about semantics, not encoding or storage.
+
+## Ontology engineering is about making representational choices
+
+If an ontology stays above storage details, what does ontology engineering actually involve?
+
+Gruber describes it as making **representational choices** that capture the relevant distinctions of a domain at the highest level of abstraction, while keeping the meaning of each term as clear as possible.
+
+That balance is harder than it looks. You have to keep the model abstract enough to stay decoupled from implementation, sharp enough to reflect real business differences, and disciplined enough not to leak storage details back into the concepts.
+
+Even though computational ontology is an applied engineering tool, it still draws heavily on its philosophical roots. Formal ontology offers centuries of theory on how to divide the world into categories systematically and coherently. When ontologies are written in standard formalisms, teams can apply those principles to data systems and reuse large upper ontologies built around general accounts of human knowledge and language.
+
+When the goal is classifying things cleanly so independent parties can reason and communicate, philosophy and data engineering turn out to be closer than they look.
+
+## Closing thoughts
+
+Looking at the recent wave of interest in semantic layers, context graphs, and agent context engineering, many of today's designs are circling back to the same principles Tom Gruber laid out years ago: separate business concepts from physical schemas, treat them as a shared contract between systems, and keep terms both abstract and unambiguous.
+
+Technology stacks keep changing, from the Semantic Web to LLM agents, but getting the concepts and logic straight remains the same problem.
+
+Haosen, 2026-12-08
+
+---
+
+**References**
+
+- Tom Gruber (2008 / 2009): [Ontology (Definition) — Encyclopedia of Database Systems](https://tomgruber.org/writing/definition-of-ontology/)
