@@ -26,6 +26,7 @@ function getSwitchTarget(pathname: string, locale: Locale): string {
     if (clean === '/projects') return '/en/projects'
     if (clean === '/about') return '/en/about'
     if (clean === '/privacy') return '/en/privacy'
+    if (clean === '/terms') return '/en/terms'
     return '/en'
   }
 
@@ -40,6 +41,7 @@ function getSwitchTarget(pathname: string, locale: Locale): string {
   if (clean === '/en/projects') return '/projects'
   if (clean === '/en/about') return '/about'
   if (clean === '/en/privacy') return '/privacy'
+  if (clean === '/en/terms') return '/terms'
   return '/'
 }
 
