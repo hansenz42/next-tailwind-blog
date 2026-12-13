@@ -37,6 +37,10 @@ export default function Footer({ locale = 'zh' }: { locale?: Locale }) {
           <div>{`© ${new Date().getFullYear()}`}</div>
           <div>{` • `}</div>
           <Link href={homeHref}>{config.title}</Link>
+          <div>{` • `}</div>
+          <Link href={locale === 'en' ? '/en/privacy' : '/privacy'}>
+            {locale === 'en' ? 'Privacy' : '隐私政策'}
+          </Link>
         </div>
         <ViewCounter />
         <div className="mb-8 text-sm text-gray-500 dark:text-gray-400">

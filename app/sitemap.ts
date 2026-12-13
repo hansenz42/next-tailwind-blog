@@ -39,6 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { zh: '/tags', en: '/en/tags' },
     { zh: '/projects', en: '/en/projects' },
     { zh: '/about', en: '/en/about' },
+    { zh: '/privacy', en: '/en/privacy' },
   ]
 
   const staticRoutes: MetadataRoute.Sitemap = staticPairs.flatMap(({ zh, en }) => {
